@@ -1,4 +1,11 @@
-// Hanya front-end: tidak ada data yang dikirim atau disimpan.
+const API_BASE = 'http://localhost:3000';
+
+const endpoints = {
+  loginForm: '/api/login',
+  registerForm: '/api/register',
+  forgotForm: '/api/forgot-password',
+};
+
 const views = document.querySelectorAll('.login-card');
 const toggle = document.getElementById('togglePassword');
 const loginPassword = document.getElementById('loginPassword');
@@ -22,8 +29,10 @@ function check(input) {
     message = `${label} wajib diisi.`;
   } else if (input.name === 'password' && input.value.length < 8) {
     message = 'Password minimal 8 karakter.';
-  } else if (input.id === 'registerConfirmPassword' &&
-             input.value !== document.getElementById('registerPassword').value) {
+  } else if (
+    input.id === 'registerConfirmPassword' &&
+    input.value !== document.getElementById('registerPassword').value
+  ) {
     message = 'Password tidak sama.';
   }
 
@@ -68,24 +77,65 @@ toggle.addEventListener('click', () => {
   setEye(show);
 });
 
-// Validasi form
-const successMessages = {
-  loginForm: 'Data login valid (simulasi).',
-  registerForm: 'Data registrasi valid (simulasi).',
-  forgotForm: 'Data reset password valid (simulasi).',
-};
-
+// Submit form ke backend API
 document.querySelectorAll('form').forEach((form) => {
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const results = [...form.querySelectorAll('input')].map(check);
-    const valid = results.every(Boolean);
-    showStatus(form, valid ? successMessages[form.id] : '');
-    if (!valid) form.querySelector('[aria-invalid="true"]').focus();
+
+    const inputs = [...form.querySelectorAll('input')];
+    const valid = inputs.map(check).every(Boolean);
+    if (!valid) {
+      form.querySelector('[aria-invalid="true"]')?.focus();
+      return;
+    }
+
+    const endpoint = endpoints[form.id];
+    if (!endpoint) {
+      showStatus(form, 'Endpoint form belum dikonfigurasi.');
+      return;
+    }
+
+    const submitBtn = form.querySelector('button[type="submit"]');
+    const payload = Object.fromEntries(new FormData(form).entries());
+
+    if (submitBtn) submitBtn.disabled = true;
+    showStatus(form, 'Memproses...');
+
+    try {
+      const res = await fetch(`${API_BASE}${endpoint}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(payload),
+      });
+
+      let data = {};
+      try {
+        data = await res.json();
+      } catch {
+        data = {};
+      }
+
+      if (!res.ok || data.ok === false) {
+        showStatus(form, data.message || 'Permintaan gagal.');
+        return;
+      }
+
+      showStatus(form, data.message || 'Berhasil.');
+      if (data.redirectTo) {
+        window.location.href = data.redirectTo;
+      }
+    } catch {
+      showStatus(form, 'Tidak bisa terhubung ke server backend.');
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
   });
 
   form.addEventListener('input', (e) => {
-    setError(e.target, '');
-    showStatus(form, '');
+    if (e.target.matches('input')) {
+      setError(e.target, '');
+      showStatus(form, '');
+    }
   });
 });
