@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login Dashboard</title>
+  <link rel="stylesheet" href="login.css">
+</head>
+<body>
+
+  <main class="login-container">
+    <section class="login-card" id="loginView">
+      <header class="login-header">
+        <h1>Masuk ke Dashboard</h1>
+        <p>Gunakan username dan password akun kamu.</p>
+      </header>
+
+      <form id="loginForm" class="login-form" novalidate>
+        <div class="form-group">
+          <label for="loginUsername">Username</label>
+          <input type="text" id="loginUsername" name="username" placeholder="Masukkan username" autocomplete="username" required>
+          <small id="loginUsernameError" class="error-message" aria-live="polite"></small>
+        </div>
+
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <div class="password-wrapper">
+            <input type="password" id="loginPassword" name="password" placeholder="Minimal 8 karakter" autocomplete="current-password" minlength="8" required>
+            <button type="button" id="togglePassword" class="toggle-password" aria-label="Tampilkan password" aria-pressed="false">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/>
+                <circle cx="12" cy="12" r="3"/>
+                <line class="eye-slash" x1="4" y1="4" x2="20" y2="20"/>
+              </svg>
+            </button>
+          </div>
+          <small id="loginPasswordError" class="error-message" aria-live="polite"></small>
+        </div>
+
+        <p class="forgot-text"><a href="#" data-view="forgotView" class="forgot-password">Lupa password?</a></p>
+
+        <button type="submit" id="loginButton" class="btn-login">Login</button>
+      </form>
+
+      <p class="register-text">Belum punya akun? <a href="#" data-view="registerView">Registrasi</a></p>
+    </section>
+
+    <section class="login-card" id="registerView" hidden>
+      <header class="login-header">
+        <h1>Buat akun baru</h1>
+        <p>Isi data di bawah untuk mendaftar.</p>
+      </header>
+
+      <form id="registerForm" class="login-form" novalidate>
+        <div class="form-group">
+          <label for="registerName">Nama lengkap</label>
+          <input type="text" id="registerName" name="name" placeholder="Nama kamu" autocomplete="name" required>
+          <small id="registerNameError" class="error-message" aria-live="polite"></small>
+        </div>
+
+        <div class="form-group">
+          <label for="registerUsername">Username</label>
+          <input type="text" id="registerUsername" name="username" placeholder="Masukkan username" autocomplete="username" required>
+          <small id="registerUsernameError" class="error-message" aria-live="polite"></small>
+        </div>
+
+        <div class="form-group">
+          <label for="registerPassword">Password</label>
+          <input type="password" id="registerPassword" name="password" placeholder="Minimal 8 karakter" autocomplete="new-password" required>
+          <small id="registerPasswordError" class="error-message" aria-live="polite"></small>
+        </div>
+
+        <div class="form-group">
+          <label for="registerConfirmPassword">Ulangi password</label>
+          <input type="password" id="registerConfirmPassword" name="confirmPassword" placeholder="Ketik ulang password" autocomplete="new-password" required>
+          <small id="registerConfirmPasswordError" class="error-message" aria-live="polite"></small>
+        </div>
+
+        <button type="submit" class="btn-login">Daftar</button>
+      </form>
+
+      <p class="register-text">Sudah punya akun? <a href="#" data-view="loginView">Masuk</a></p>
+    </section>
+
+    <section class="login-card" id="forgotView" hidden>
+      <header class="login-header">
+        <h1>Lupa password?</h1>
+        <p>Masukkan username akun kamu untuk reset password.</p>
+      </header>
+
+      <form id="forgotForm" class="login-form" novalidate>
+        <div class="form-group">
+          <label for="forgotUsername">Username</label>
+          <input type="text" id="forgotUsername" name="username" placeholder="Masukkan username" autocomplete="username" required>
+          <small id="forgotUsernameError" class="error-message" aria-live="polite"></small>
+        </div>
+
+        <button type="submit" class="btn-login">Reset password</button>
+      </form>
+
+      <p class="register-text">Sudah ingat password? <a href="#" data-view="loginView">Masuk</a></p>
+    </section>
+  </main>
+
+  <script src="login.js"></script>
+</body>
+</html>
