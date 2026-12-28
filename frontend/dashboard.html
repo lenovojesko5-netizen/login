@@ -3,15 +3,44 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard</title>
+  <title>Jurnal PKL</title>
   <link rel="stylesheet" href="dashboard.css">
 </head>
 <body>
-  <main class="card">
-    <div class="avatar" aria-hidden="true"></div>
-    <h1>Dashboard</h1>
-    <p>Selamat datang, <strong id="userName">Pengguna</strong>. Login berhasil.</p>
-    <a href="login.html" id="logout">Keluar</a>
+  <header class="navbar">
+    <div class="nav-inner">
+      <h1 class="brand"><span class="logo" id="logoName" aria-hidden="true"></span>Jurnal PKL</h1>
+      <div class="nav-user">
+        <span id="userName">Pengguna</span>
+        <a href="login.html" id="logout">Keluar</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <form id="journalForm" class="box">
+      <h2 id="formTitle">Tulis jurnal</h2>
+      <label for="date">Tanggal</label>
+      <input type="date" id="date" required>
+      <label for="title">Kegiatan</label>
+      <input type="text" id="title" maxlength="100" placeholder="Contoh: membuat halaman login" required>
+      <label for="note">Keterangan</label>
+      <textarea id="note" rows="5" placeholder="Apa yang dikerjakan, kendala, dan hasilnya" required></textarea>
+      <div class="actions">
+        <button type="submit">Simpan</button>
+        <button type="button" id="cancel" class="secondary" hidden>Batal</button>
+      </div>
+      <p id="status" role="status"></p>
+    </form>
+
+    <section>
+      <div class="list-head">
+        <h2>Riwayat (<span id="count">0</span>)</h2>
+        <button type="button" id="print" class="secondary">Cetak / PDF</button>
+      </div>
+      <input type="search" id="search" aria-label="Cari jurnal" placeholder="Cari kegiatan, keterangan, atau tanggal...">
+      <div id="list"></div>
+    </section>
   </main>
 
   <script src="dashboard.js"></script>
