@@ -1,4 +1,5 @@
-// Hanya front-end: jurnal disimpan di browser ini (localStorage)
+const API_BASE = 'http://localhost:3000/api/journals';
+
 let user = null;
 try { user = sessionStorage.getItem('username'); } catch (e) {}
 
@@ -10,36 +11,10 @@ window.addEventListener('pageshow', () => {
 
 const $ = (id) => document.getElementById(id);
 const form = $('journalForm');
-const key = 'jurnal:' + user;
 let entries = [];
 let editId = null;
-
-try {
-  entries = JSON.parse(localStorage.getItem(key)) || [];
-} catch (e) {
-  $('status').textContent = 'Jurnal lama gagal dibaca.';
-  form.querySelector('[type="submit"]').disabled = true;
-}
-
-function save(next) {
-  try {
-    localStorage.setItem(key, JSON.stringify(next));
-    entries = next;
-    render();
-    return true;
-  } catch (e) {
-    $('status').textContent = 'Gagal menyimpan di browser ini.';
-    return false;
-  }
-}
-
-function resetForm() {
-  editId = null;
-  form.reset();
-  $('date').value = new Date().toLocaleDateString('en-CA'); // hari ini
-  $('formTitle').textContent = 'Tulis jurnal';
-  $('cancel').hidden = true;
-}
+let searchTimer = null;
+let searchController = null;
 
 function el(tag, text) {
   const node = document.createElement(tag);
@@ -55,23 +30,90 @@ function button(text, onClick) {
   return b;
 }
 
-function render() {
-  $('count').textContent = entries.length;
-  $('list').replaceChildren();
-  const query = $('search').value.trim().toLowerCase();
-  const tanggal = (d) => new Date(d + 'T00:00').toLocaleDateString('id-ID', {
-    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
-  });
-  const found = entries.filter((x) =>
-    [x.title, x.note, x.date, tanggal(x.date)].join(' ').toLowerCase().includes(query));
-  if (!found.length) {
-    $('list').append(el('p', query ? 'Jurnal tidak ditemukan.' : 'Belum ada jurnal.'));
+function escapeRegExp(str) {
+  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function appendHighlighted(parent, text, query) {
+  const raw = String(text || '');
+  const terms = String(query || '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  if (!terms.length) {
+    parent.append(document.createTextNode(raw));
+    return;
   }
 
-  found.sort((a, b) => b.date.localeCompare(a.date)).forEach((item) => {
+  const regex = new RegExp(`(${terms.map(escapeRegExp).join('|')})`, 'gi');
+  const parts = raw.split(regex);
+  const lowerTerms = terms.map((t) => t.toLowerCase());
+
+  parts.forEach((part) => {
+    if (!part) return;
+    if (lowerTerms.includes(part.toLowerCase())) {
+      const mark = document.createElement('mark');
+      mark.textContent = part;
+      parent.append(mark);
+    } else {
+      parent.append(document.createTextNode(part));
+    }
+  });
+}
+
+function resetForm() {
+  editId = null;
+  form.reset();
+  $('date').value = new Date().toLocaleDateString('en-CA');
+  $('formTitle').textContent = 'Tulis jurnal';
+  $('cancel').hidden = true;
+}
+
+async function loadJournals(queryText = '') {
+  if (searchController) searchController.abort();
+  searchController = new AbortController();
+
+  const params = new URLSearchParams({ username: user });
+  if (queryText.trim()) params.set('q', queryText.trim());
+
+  try {
+    const res = await fetch(`${API_BASE}?${params.toString()}`, {
+      signal: searchController.signal,
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.message || 'Gagal memuat jurnal.');
+    entries = Array.isArray(data.journals) ? data.journals : [];
+    render(queryText.trim());
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    $('status').textContent = 'Gagal terhubung ke server backend.';
+  }
+}
+
+function render(activeQuery = '') {
+  $('count').textContent = entries.length;
+  $('list').replaceChildren();
+
+  const tanggal = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('id-ID', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
+  });
+
+  if (!entries.length) {
+    $('list').append(el('p', activeQuery ? 'Jurnal tidak ditemukan.' : 'Belum ada jurnal.'));
+    return;
+  }
+
+  entries.forEach((item) => {
     const card = el('article', '');
     card.className = 'entry';
-    const date = tanggal(item.date);
+
+    const titleEl = document.createElement('h2');
+    appendHighlighted(titleEl, item.title, activeQuery);
+
+    const noteEl = document.createElement('p');
+    appendHighlighted(noteEl, item.note, activeQuery);
+
     const actions = el('div', '');
     actions.className = 'actions';
     actions.append(
@@ -84,36 +126,69 @@ function render() {
         $('cancel').hidden = false;
         form.scrollIntoView({ behavior: 'smooth' });
       }),
-      button('Hapus', () => {
+      button('Hapus', async () => {
         if (!confirm('Hapus jurnal ini?')) return;
-        if (save(entries.filter((x) => x.id !== item.id)) && editId === item.id) resetForm();
+        try {
+          const res = await fetch(`${API_BASE}/${encodeURIComponent(item.id)}?username=${encodeURIComponent(user)}`, {
+            method: 'DELETE',
+          });
+          const data = await res.json();
+          if (!res.ok || !data.ok) throw new Error(data.message || 'Gagal menghapus.');
+          if (editId === item.id) resetForm();
+          $('status').textContent = 'Jurnal dihapus.';
+          await loadJournals($('search').value);
+        } catch (e) {
+          $('status').textContent = e.message || 'Gagal menghapus jurnal.';
+        }
       })
     );
-    card.append(el('time', date), el('h2', item.title), el('p', item.note), actions);
+
+    card.append(el('time', tanggal(item.date)), titleEl, noteEl, actions);
     $('list').append(card);
   });
 }
 
-form.addEventListener('submit', (e) => {
+form.addEventListener('submit', async (e) => {
   e.preventDefault();
-  const item = {
-    id: editId || Date.now(),
+  const payload = {
+    username: user,
     date: $('date').value,
     title: $('title').value.trim(),
     note: $('note').value.trim(),
   };
-  if (!item.title || !item.note) {
+  if (!payload.title || !payload.note) {
     $('status').textContent = 'Kegiatan dan keterangan wajib diisi.';
     return;
   }
-  if (save([...entries.filter((x) => x.id !== item.id), item])) {
+
+  const url = editId ? `${API_BASE}/${encodeURIComponent(editId)}` : API_BASE;
+  const method = editId ? 'PUT' : 'POST';
+
+  try {
+    const res = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json();
+    if (!res.ok || !data.ok) throw new Error(data.message || 'Gagal menyimpan.');
     resetForm();
     $('status').textContent = 'Jurnal tersimpan.';
+    await loadJournals($('search').value);
+  } catch (err) {
+    $('status').textContent = err.message || 'Gagal menyimpan ke server.';
   }
 });
 
+$('search').addEventListener('input', () => {
+  clearTimeout(searchTimer);
+  const val = $('search').value;
+  searchTimer = setTimeout(() => {
+    loadJournals(val);
+  }, 250);
+});
+
 $('cancel').addEventListener('click', resetForm);
-$('search').addEventListener('input', render);
 $('print').addEventListener('click', () => window.print());
 $('logout').addEventListener('click', (e) => {
   e.preventDefault();
@@ -123,8 +198,7 @@ $('logout').addEventListener('click', (e) => {
 
 $('userName').textContent = user || '';
 resetForm();
-render();
+loadJournals();
 
-// Logo: nama depan (kata pertama dari username)
 const depan = (user || '').split(/[\s._-]+/).filter(Boolean)[0] || 'J';
 $('logoName').textContent = depan.charAt(0).toUpperCase() + depan.slice(1);
