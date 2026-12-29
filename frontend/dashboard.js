@@ -124,7 +124,3 @@ $('logout').addEventListener('click', (e) => {
 $('userName').textContent = user || '';
 resetForm();
 render();
-
-// Logo: nama depan (kata pertama dari username)
-const depan = (user || '').split(/[\s._-]+/).filter(Boolean)[0] || 'J';
-$('logoName').textContent = depan.charAt(0).toUpperCase() + depan.slice(1);
